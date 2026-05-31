@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Ética Profesional — Serpientes y Escaleras</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#e8b84b;--gold2:#c9922a;--dark:#0e0b05;--dark2:#1a1208;--dark3:#251c0d;
+  --green:#1e5c1e;--green2:#4caf50;--red:#5c1e1e;--red2:#e53935;
+  --text:#f5ead8;--muted:#9a8a6a;--special:#3d1a5c;--special2:#9c27b0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Nunito',sans-serif;background:var(--dark);color:var(--text);min-height:100vh;overflow-x:hidden}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+.screen.active{display:flex}
+
+/* REGISTER */
+#reg-screen{background:radial-gradient(ellipse at 50% 30%,#2a1c06,var(--dark) 70%);text-align:center;gap:16px}
+.logo{font-family:'Cinzel',serif;font-size:clamp(1.8rem,5vw,3rem);font-weight:900;color:var(--gold);text-shadow:0 0 40px rgba(232,184,75,.4)}
+.logo-sub{font-family:'Cinzel',serif;font-size:.7rem;letter-spacing:.4em;color:var(--gold2)}
+.reg-box{background:var(--dark3);border:1px solid var(--gold2);border-radius:12px;padding:28px 24px;width:min(360px,92vw);display:flex;flex-direction:column;gap:14px}
+.reg-box label{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:4px}
+.reg-box input{width:100%;background:#0e0b05;border:1px solid #3a2e18;border-radius:6px;padding:12px 14px;font-size:1rem;color:var(--text);font-family:'Nunito',sans-serif;outline:none;transition:border-color .2s}
+.reg-box input:focus{border-color:var(--gold)}
+.btn-gold{font-family:'Cinzel',serif;font-size:.85rem;font-weight:700;letter-spacing:.12em;padding:13px;background:var(--gold);color:#000;border:none;border-radius:6px;cursor:pointer;width:100%;transition:all .2s}
+.btn-gold:hover{background:var(--gold2)}
+
+/* WAIT */
+#wait-screen{background:radial-gradient(ellipse at 50% 40%,#1a1208,#0a0804 80%);text-align:center;gap:20px}
+#wait-screen h2{font-family:'Cinzel',serif;font-size:1.6rem;color:var(--gold)}
+.badge{background:var(--dark3);border:1px solid var(--gold2);border-radius:50px;padding:10px 28px;font-family:'Cinzel',serif;font-size:1rem;color:var(--gold)}
+.pulse{font-size:2.8rem;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.92)}}
+.muted-txt{color:var(--muted);font-size:.82rem;letter-spacing:.08em}
+.pw-box{background:var(--dark3);border:1px solid #333;border-radius:10px;padding:18px 20px;width:min(320px,88vw);display:flex;flex-direction:column;gap:10px}
+.pw-box p{font-size:.72rem;color:var(--muted);text-align:center}
+.pw-box input{width:100%;background:#0e0b05;border:1px solid #3a2e18;border-radius:6px;padding:10px 12px;font-size:.95rem;color:var(--text);outline:none;font-family:'Nunito',sans-serif}
+
+/* GAME */
+#game-screen{justify-content:flex-start;padding:0;background:var(--dark2)}
+.topbar{background:var(--dark);border-bottom:1px solid #2a2010;padding:8px 14px;display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;flex-shrink:0}
+.top-name{font-family:'Cinzel',serif;font-size:.82rem;color:var(--gold)}
+.top-pos{font-size:.75rem;color:var(--muted)}
+.music-btn{background:none;border:1px solid #3a2e18;border-radius:20px;padding:4px 10px;font-size:.75rem;color:var(--muted);cursor:pointer;transition:all .2s}
+.music-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+.game-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:12px 8px 24px;gap:14px;width:100%}
+
+/* BOARD — 15x10 grid for 150 cells */
+.board-wrap{width:min(500px,99vw)}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;width:100%}
+.cell{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:.45rem;font-weight:800;position:relative;border:1px solid #2a2010;background:var(--dark3);color:var(--muted);flex-direction:column;gap:1px;min-width:0}
+.cell.special{background:var(--special);border-color:var(--special2);color:#ce93d8}
+.cell.special .cell-num::after{content:' ⚡'}
+.cell.start{background:#1a3d1a;border-color:var(--green2);color:var(--green2)}
+.cell.finish{background:#3d2a00;border-color:var(--gold);color:var(--gold)}
+.cell .pawn{font-size:.8rem;line-height:1}
+.cell-num{font-size:.42rem;color:#555;line-height:1}
+
+/* DICE */
+.dice-area{display:flex;flex-direction:column;align-items:center;gap:10px}
+.dice{width:72px;height:72px;background:var(--dark3);border:2px solid var(--gold2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:2.4rem;cursor:pointer;user-select:none;transition:transform .1s;box-shadow:0 4px 20px rgba(201,146,42,.2)}
+.dice:active{transform:scale(.9)}
+.dice.rolling{animation:roll .5s ease}
+@keyframes roll{0%{transform:rotate(0)}25%{transform:rotate(-15deg) scale(1.1)}75%{transform:rotate(15deg) scale(1.1)}100%{transform:rotate(0)}}
+.dice-label{font-size:.7rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+.dice-result{font-family:'Cinzel',serif;font-size:.85rem;color:var(--gold);min-height:1.2rem;text-align:center}
+
+/* QUESTION MODAL */
+#q-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;align-items:center;justify-content:center;padding:16px}
+#q-modal.show{display:flex}
+.q-card{background:var(--dark3);border:1px solid var(--gold2);border-radius:12px;padding:22px 18px;width:min(420px,95vw);animation:slideUp .3s ease;max-height:90vh;overflow-y:auto}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.q-tag{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--special2);margin-bottom:8px}
+.q-text{font-size:.92rem;line-height:1.55;color:var(--text);margin-bottom:16px;font-weight:700}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:#0e0b05;border:1px solid #3a2e18;border-radius:7px;padding:11px 13px;font-size:.82rem;color:var(--text);cursor:pointer;text-align:left;font-family:'Nunito',sans-serif;transition:all .15s;display:flex;align-items:flex-start;gap:10px}
+.opt:hover{border-color:var(--gold);background:#1a1208}
+.opt.correct{background:var(--green);border-color:var(--green2);color:#fff;cursor:default}
+.opt.wrong{background:var(--red);border-color:var(--red2);color:#fff;cursor:default}
+.opt.disabled{cursor:default;opacity:.6}
+.opt-l{font-weight:800;color:var(--gold2);min-width:18px;font-size:.78rem;padding-top:1px;flex-shrink:0}
+.opt.correct .opt-l,.opt.wrong .opt-l{color:#fff}
+.feedback{margin-top:12px;padding:10px 12px;border-radius:7px;font-size:.78rem;line-height:1.5;display:none}
+.feedback.show{display:block}
+.feedback.ok{background:#1a3d18;border:1px solid var(--green2);color:#a5d6a7}
+.feedback.bad{background:#3d1818;border:1px solid var(--red2);color:#ef9a9a}
+.cont-btn{margin-top:12px;width:100%;padding:11px;background:var(--gold);color:#000;border:none;border-radius:7px;font-family:'Cinzel',serif;font-size:.82rem;font-weight:700;letter-spacing:.1em;cursor:pointer;display:none}
+.cont-btn.show{display:block}
+
+/* WIN */
+#win-screen{background:radial-gradient(ellipse at 50% 40%,#2a1c06,#0a0804);text-align:center;gap:18px}
+.trophy{font-size:5rem;animation:bounce 1s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+#win-screen h2{font-family:'Cinzel',serif;font-size:clamp(1.8rem,5vw,2.6rem);color:var(--gold)}
+.stats-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.stat-box{background:var(--dark3);border:1px solid var(--gold2);border-radius:8px;padding:13px 20px;text-align:center}
+.stat-n{font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold)}
+.stat-l{font-size:.62rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+.share-msg{background:var(--dark3);border:1px solid #2a2010;border-radius:8px;padding:13px 18px;font-size:.78rem;color:var(--muted);line-height:1.6;max-width:320px}
+.btn-sec{font-family:'Cinzel',serif;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:11px 22px;background:transparent;color:var(--gold);border:1px solid var(--gold2);border-radius:5px;cursor:pointer;transition:all .2s}
+.btn-sec:hover{background:var(--gold);color:#000}
+.cw{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.cf{position:absolute;top:-10px;width:8px;height:12px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+
+<!-- REGISTER -->
+<div id="reg-screen" class="screen active">
+  <div class="logo">🎲 Carrera Ética</div>
+  <div class="logo-sub">Arquitectura de la Integridad Profesional</div>
+  <div class="reg-box">
+    <div>
+      <label>Tu nombre</label>
+      <input id="name-inp" type="text" placeholder="Escribe tu nombre..." maxlength="22" autocomplete="off">
+    </div>
+    <button class="btn-gold" onclick="register()">Unirme →</button>
+  </div>
+</div>
+
+<!-- WAIT -->
+<div id="wait-screen" class="screen">
+  <div class="pulse">⏳</div>
+  <h2>¡Registrado!</h2>
+  <div class="badge" id="wait-badge"></div>
+  <div class="muted-txt">Esperando que el profesor inicie...</div>
+  <div class="pw-box">
+    <p>🔐 ¿Eres el profesor? Ingresa la clave</p>
+    <input id="pw-inp" type="password" placeholder="Contraseña secreta...">
+    <button class="btn-gold" onclick="checkPw()">▶ Iniciar juego</button>
+    <div id="pw-err" style="font-size:.72rem;color:var(--red2);text-align:center;min-height:.9rem"></div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div class="topbar">
+    <div class="top-name" id="top-name">—</div>
+    <button class="music-btn" id="music-btn" onclick="toggleMusic()">🔇 Música</button>
+    <div class="top-pos" id="top-pos">Casilla 0 / 150</div>
+  </div>
+  <div class="game-body">
+    <div class="board-wrap"><div class="board" id="board"></div></div>
+    <div class="dice-area">
+      <div class="dice" id="dice" onclick="rollDice()">🎲</div>
+      <div class="dice-label">Toca el dado para tirar</div>
+      <div class="dice-result" id="dice-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div id="q-modal">
+  <div class="q-card" id="q-card"></div>
+</div>
+
+<!-- WIN -->
+<div id="win-screen" class="screen">
+  <div class="cw" id="cw"></div>
+  <div class="trophy">🏆</div>
+  <h2>¡Llegaste a la meta!</h2>
+  <div class="badge" id="win-name"></div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-n" id="s-ok">0</div><div class="stat-l">Correctas</div></div>
+    <div class="stat-box"><div class="stat-n" id="s-bad">0</div><div class="stat-l">Errores</div></div>
+    <div class="stat-box"><div class="stat-n" id="s-time">0s</div><div class="stat-l">Tiempo</div></div>
+  </div>
+  <div class="share-msg">📸 Toma una captura de pantalla y muéstrasela al profesor para registrar tu llegada.</div>
+  <button class="btn-sec" onclick="playAgain()">↺ Jugar de nuevo</button>
+</div>
+
+<script>
+// ══ CONFIG ══════════════════════════════════════════
+const SECRET_PW      = 'profe2025';
+const TOTAL          = 150;
+const CORRECT_BONUS  = 5;
+const WRONG_PENALTY  = 6;
+
+// Casillas especiales distribuidas en tablero de 150
+const SPECIAL = new Set([
+  5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100,105,110,115,120,125,130,135,140,145,
+  8,13,18,23,28,33,38,43,48,53,58,63,68,73,78,83,88,93,98,103,108,113,118,123,128,133,138,143,148
+]);
+
+// ══ PREGUNTAS ══════════════════════════════════════
+// Distribución de respuestas: A(0), B(1), C(2), D(3) balanceada
+const QS = [
+
+  // ─── TEMA 1 — Fundamentos de Ética ───────────────
+  {q:'¿Qué estudia la ética como rama de la filosofía?',
+   opts:['Las leyes del Estado','Los sistemas económicos','La moral y el comportamiento humano de forma sistemática','Las normas contables internacionales'],
+   a:2, exp:'La ética es la rama de la filosofía dedicada al estudio sistemático de la moral.'},
+
+  {q:'¿De qué término griego proviene la palabra "ética"?',
+   opts:['"Logos" (razón)','"Ethos" (carácter, costumbre)','"Pathos" (emoción)','"Nomos" (ley)'],
+   a:1, exp:'"Ética" proviene del griego "ethos" que significa carácter o costumbre.'},
+
+  {q:'¿Cuál es la preocupación fundamental de la ética?',
+   opts:['Cómo maximizar las ganancias','Cómo registrar transacciones','Cómo obedecer las leyes','Cómo debemos actuar en sociedad'],
+   a:3, exp:'La preocupación fundamental de la ética es cómo debemos actuar en sociedad.'},
+
+  {q:'¿Cuál es la diferencia correcta entre Ética y Moral?',
+   opts:['Son exactamente lo mismo','La ética analiza y justifica principios; la moral son normas que rigen el comportamiento','La moral es más abstracta que la ética','La ética solo aplica a profesionales'],
+   a:1, exp:'Ética = disciplina teórica que analiza principios. Moral = normas y valores que rigen la conducta social.'},
+
+  {q:'Una profesión se distingue porque requiere obligatoriamente:',
+   opts:['Solo un título universitario vigente','Solo pertenecer a un gremio','Solo experiencia práctica de campo','Conocimiento especializado, competencia demostrada y adhesión a normas éticas'],
+   a:3, exp:'Una profesión requiere tres elementos: conocimiento especializado, competencia demostrada y normas éticas.'},
+
+  {q:'¿Cuáles son las 3 razones por las que la ética es indispensable en el ejercicio profesional?',
+   opts:['Genera confianza, protege al público y promueve justicia','Genera más clientes, reduce impuestos y mejora imagen','Evita auditorías, mejora honorarios y reduce errores','Cumple requisitos legales, facilita créditos y atrae socios'],
+   a:0, exp:'La ética genera confianza, protege al público y promueve justicia en todas las transacciones profesionales.'},
+
+  {q:'La responsabilidad social del Contador Público alcanza a:',
+   opts:['Solo su cliente directo que paga','Solo la empresa que lo contrata como empleado','Solo las autoridades fiscales','Clientes, inversionistas, sociedad y mercados financieros en su conjunto'],
+   a:3, exp:'El CP tiene obligaciones multidireccionales ante múltiples grupos de interés, más allá de su cliente.'},
+
+  {q:'¿Cuál característica fundamental tiene una profesión según la presentación?',
+   opts:['Mecanismos de disciplina y cumplimiento obligatorio','Libertad de ignorar normas cuando hay conflicto','Posibilidad de cambiar los estándares según convenga','Exención de responsabilidad ante errores involuntarios'],
+   a:0, exp:'Una de las 5 características fundamentales de una profesión son sus mecanismos de disciplina y cumplimiento.'},
+
+  {q:'¿Cuál de las siguientes NO es una característica de una profesión?',
+   opts:['Conocimiento especializado','Libertad irrestricta para fijar honorarios sin límite','Servicio al público','Normas de conducta codificadas'],
+   a:1, exp:'La libertad irrestricta de honorarios no es característica profesional; las demás sí lo son.'},
+
+  {q:'La "Moral Social" se distingue de la ética profesional en que:',
+   opts:['La moral social es más exigente y estricta','La moral social es no escrita, informal y varía por cultura','La moral social tiene sanciones legales directas','La moral social es exclusiva de profesionales certificados'],
+   a:1, exp:'La moral social es no escrita y varía por cultura; la ética profesional es codificada y formal.'},
+
+  // ─── TEMA 2 — Ética Profesional ───────────────────
+  {q:'¿Cómo se define la Ética Profesional en la presentación?',
+   opts:['El conjunto de leyes que regulan el ejercicio profesional','El conjunto de principios, normas y valores que regulan la conducta en el ejercicio de una actividad','Las costumbres informales de un gremio','Los reglamentos internos de cada empresa'],
+   a:1, exp:'Ética Profesional = conjunto de principios, normas y valores que regulan la conducta en el ejercicio profesional.'},
+
+  {q:'¿Por qué se llama "La Brújula del Comportamiento" a la ética profesional?',
+   opts:['Porque señala el norte geográfico del mercado','Porque mide la velocidad de las transacciones','Porque define fronteras claras entre lo correcto e incorrecto en la profesión','Porque indica qué leyes aplicar en cada país'],
+   a:2, exp:'La ética profesional define fronteras claras entre lo correcto e incorrecto, orientando la conducta como una brújula.'},
+
+  {q:'¿Cuál de estas es una característica de la ética profesional según el tema 2.2?',
+   opts:['Es completamente estática y no cambia nunca','Es solo una recomendación sin consecuencias','Solo aplica cuando hay contrato firmado','Su carácter obligatorio: el incumplimiento tiene sanciones reales'],
+   a:3, exp:'El carácter obligatorio es clave: el incumplimiento conlleva multas, suspensión o expulsión del colegio.'},
+
+  {q:'La ética profesional tiene "Evolución Continua" porque:',
+   opts:['Los contadores votan por cambiarla cada año','Se adapta y revisa ante cambios en tecnología, economía y expectativas públicas','Cada empresa puede modificarla internamente','El gobierno la actualiza cada sexenio'],
+   a:1, exp:'La ética profesional no es estática; evoluciona ante cambios tecnológicos, económicos y de expectativas sociales.'},
+
+  {q:'En el cuadro comparativo ética general vs profesional, ¿cuál es la diferencia en "Carácter"?',
+   opts:['La profesional es más flexible y adaptable','Son idénticas en carácter y aplicación','La general es más formal que la profesional','La general es no escrita y moral social; la profesional es codificada, formal, con sanciones'],
+   a:3, exp:'Ética General: no escrita, moral social. Ética Profesional: codificada, formal, con sanciones concretas.'},
+
+  {q:'Los 4 componentes de la ética profesional según el tema 2.4 son:',
+   opts:['Leyes, reglamentos, estatutos y costumbres','Valores profesionales, normas de conducta, mecanismos de cumplimiento y sanciones','Integridad, objetividad, confidencialidad y competencia','Clientes, empleadores, sociedad y Estado'],
+   a:1, exp:'Los 4 componentes: valores profesionales, normas de conducta, mecanismos de cumplimiento y sanciones.'},
+
+  {q:'¿Cuál es la consecuencia principal de incumplir la ética profesional codificada?',
+   opts:['Una llamada de atención verbal del superior jerárquico','Solo pérdida de credibilidad ante el cliente','Multas, suspensión o expulsión del colegio profesional','Reducción temporal de honorarios por un año'],
+   a:2, exp:'El incumplimiento tiene consecuencias reales: multas, suspensión o expulsión del colegio profesional.'},
+
+  {q:'La ética profesional "trasciende el mínimo legal" porque:',
+   opts:['Exige solo cumplir las leyes vigentes del país','Va más allá de lo que la ley obliga, demandando conductas de mayor estándar moral','Permite al CP ignorar la ley en casos de conflicto de interés','Es más laxa que la ley en materia de confidencialidad'],
+   a:1, exp:'La ética profesional no se limita a la ley; exige estándares de conducta más elevados que el mínimo legal.'},
+
+  // ─── TEMA 3 — Valores y Responsabilidades ─────────
+  {q:'¿Cuál es la definición correcta de INTEGRIDAD como valor fundamental?',
+   opts:['Coincidencia entre lo que se piensa, se dice y se hace','Conocer todas las normas contables vigentes','Tener más de 10 años de experiencia profesional','Obtener el máximo beneficio para el cliente siempre'],
+   a:0, exp:'Integridad = coincidencia total entre pensamiento, palabra y acción del profesional.'},
+
+  {q:'El valor de HONESTIDAD en el ejercicio profesional implica:',
+   opts:['Cobrar honorarios por debajo del mercado','Compartir información con todos los interesados','Revelar solo lo que pide el cliente','Transparencia en el manejo de información y recursos, evitando engaño o manipulación'],
+   a:3, exp:'Honestidad = transparencia en información y recursos, evitando activamente el engaño y la manipulación.'},
+
+  {q:'El principio de BENEFICENCIA obliga al CP a:',
+   opts:['Obtener el mayor honorario posible por su trabajo','Actuar siempre buscando el bienestar y el mejor interés del cliente','Revelar toda la información confidencial al público','Evitar emitir opiniones sobre los estados financieros'],
+   a:1, exp:'Beneficencia = actuar siempre buscando el bienestar y el mejor interés del cliente o paciente.'},
+
+  {q:'El principio de NO MALEFICENCIA en la ética profesional significa:',
+   opts:['Nunca cobrar por servicios no prestados','Solo trabajar con clientes de buena reputación','No criticar el trabajo de otros colegas públicamente','Evitar cualquier acción u omisión que cause daño físico, moral o económico'],
+   a:3, exp:'No maleficencia = evitar activamente cualquier acción u omisión que cause daño de cualquier tipo.'},
+
+  {q:'La AUTONOMÍA como principio ético implica:',
+   opts:['El CP puede tomar decisiones sin consultar al cliente','El cliente debe obedecer siempre las recomendaciones del CP','Respetar el derecho a decidir y la libertad de los usuarios sobre los servicios que reciben','El gobierno decide qué servicios puede prestar el CP'],
+   a:2, exp:'Autonomía = respetar el derecho a decidir y la libertad de los usuarios sobre los servicios que reciben.'},
+
+  {q:'Según el tema 3.2, ¿cuál es la responsabilidad del CP hacia la PROFESIÓN?',
+   opts:['Pagar sus cuotas al colegio profesional puntualmente','Sostener estándares de excelencia, denunciar conductas no éticas y contribuir al conocimiento contable','Promover sus servicios profesionales entre empresas','Actualizar sus conocimientos cada 5 años mínimo'],
+   a:1, exp:'Hacia la profesión: sostener excelencia, denunciar conductas no éticas y aportar al desarrollo del conocimiento.'},
+
+  {q:'La responsabilidad del CP ante el ESTADO incluye:',
+   opts:['Pagar sus propios impuestos personales a tiempo','Solo presentar declaraciones anuales correctas','Cumplir NOCLAR: reportar incumplimientos legales y facilitar el cumplimiento tributario riguroso','Registrarse en el padrón oficial de contadores'],
+   a:2, exp:'NOCLAR: obligación de reportar incumplimientos de leyes y regulaciones, y facilitar el cumplimiento tributario.'},
+
+  {q:'¿Qué significa JUSTICIA como valor en la ética profesional?',
+   opts:['Denunciar a todos los clientes que evadan impuestos','Dar a cada quien lo que le corresponde con imparcialidad y equidad','Aplicar siempre la ley sin considerar el contexto particular','Cobrar los mismos honorarios a todos los clientes sin distinción'],
+   a:1, exp:'Justicia = dar a cada quien lo que le corresponde, con imparcialidad y equidad en todas las actuaciones.'},
+
+  {q:'La COMPETENCIA PROFESIONAL como valor implica:',
+   opts:['Ser el mejor contador del país en todas las áreas','Tener el título universitario más reciente disponible','Mantener el conocimiento y la habilidad técnica actualizados para servir bien al cliente','Competir con otros contadores para obtener más clientes'],
+   a:2, exp:'Competencia = mantener conocimiento y habilidad técnica actualizados para brindar un servicio de calidad al cliente.'},
+
+  {q:'¿Cuál de los siguientes NO es un principio bioético aplicado a la ética del CP?',
+   opts:['Beneficencia','No maleficencia','Rentabilidad máxima','Autonomía'],
+   a:2, exp:'Rentabilidad máxima no es un principio ético; los principios bioéticos son beneficencia, no maleficencia, autonomía y justicia.'},
+
+  // ─── TEMA 4 — IESBA e IMCP ─────────────────────────
+  {q:'El IESBA establece cuántos principios fundamentales para el CP?',
+   opts:['3 principios','4 principios','5 principios','7 principios'],
+   a:2, exp:'El IESBA establece exactamente 5 principios: Integridad, Objetividad, Competencia, Confidencialidad y Comportamiento Profesional.'},
+
+  {q:'El principio de OBJETIVIDAD según el IESBA exige:',
+   opts:['Presentar reportes de forma objetiva y ordenada','Emitir juicios sin sesgos ni influencias externas que comprometan la imparcialidad','Cobrar honorarios objetivos basados en el mercado','Evitar opinar sobre temas fuera de la contabilidad'],
+   a:1, exp:'Objetividad = imparcialidad total; juicios sin sesgos ni influencias externas de ningún tipo.'},
+
+  {q:'El principio de CONFIDENCIALIDAD obliga al CP a:',
+   opts:['Publicar los estados financieros del cliente para transparencia','Compartir información financiera con organismos reguladores siempre','Respetar absolutamente la información obtenida, sin divulgaciones indebidas','Informar automáticamente al fisco sobre movimientos del cliente'],
+   a:2, exp:'Confidencialidad = respeto absoluto por la información obtenida; sin divulgaciones indebidas de ningún tipo.'},
+
+  {q:'¿Qué exige el principio de COMPORTAMIENTO PROFESIONAL del IESBA?',
+   opts:['Vestir formal en todas las reuniones de trabajo','Acatar el marco legal y evitar acciones que deshonren la profesión','Actualizar el currículum profesional anualmente','Pertenecer activamente a al menos dos colegios profesionales'],
+   a:1, exp:'Comportamiento Profesional = acatar el marco legal Y evitar acciones que deshonren la profesión, aunque sean legales.'},
+
+  {q:'El Marco de Amenazas y Salvaguardas del IESBA tiene cuántos pasos?',
+   opts:['Dos pasos: identificar y aplicar','Cuatro pasos: ver, juzgar, actuar y reportar','Tres pasos: identificar, evaluar y aplicar salvaguardas','Cinco pasos: detectar, analizar, consultar, aplicar y reportar'],
+   a:2, exp:'El marco tiene 3 pasos: 1) Identificar amenazas, 2) Evaluar su impacto, 3) Aplicar salvaguardas.'},
+
+  {q:'¿Cuál de estas es una amenaza de INTERÉS PROPIO según el tema 4.2?',
+   opts:['Una relación personal que ciega la objetividad','Presiones o amenazas para aprobar posiciones dudosas','Ingresos que dependen excesivamente de un solo cliente','Presiones externas para fabricar resultados financieros'],
+   a:2, exp:'Amenaza de interés propio = ingresos dependientes de un solo cliente que comprometen la independencia.'},
+
+  {q:'La amenaza de INTIMIDACIÓN ocurre cuando:',
+   opts:['El auditor es demasiado amigo del cliente','El profesional depende económicamente de un cliente','Un superior o cliente ejerce presiones para aprobar posiciones dudosas','El CP no tiene suficiente experiencia técnica'],
+   a:2, exp:'Intimidación = presiones o amenazas recibidas para que el CP apruebe posiciones contables cuestionables.'},
+
+  {q:'¿Cuál es la función del IFAC en el mundo de la ética profesional?',
+   opts:['Regular los impuestos de contadores en México','Establecer salarios mínimos para contadores públicos','Emitir estándares internacionales de ética a través de su órgano IESBA','Certificar a los contadores en países latinoamericanos'],
+   a:2, exp:'IFAC es la Federación Internacional de Contadores; emite estándares internacionales a través del IESBA.'},
+
+  {q:'El IMCP edición 2024/2025 se diferencia de versiones anteriores porque:',
+   opts:['Elimina el principio de confidencialidad para facilitar transparencia','Incluye modificaciones sobre tecnología e independencia, y está estructurado en 6 partes','Reduce los principios fundamentales de 5 a 3','Exige título de maestría para ejercer la contaduría'],
+   a:1, exp:'El IMCP 2024/2025 incluye modificaciones sobre tecnología e independencia, con estructura en 6 partes.'},
+
+  {q:'La amenaza de FAMILIARIDAD surge cuando:',
+   opts:['El CP tiene demasiada experiencia con el tema auditado','Una relación demasiado cercana con el cliente compromete la objetividad del CP','El CP cobra honorarios muy altos al cliente','El auditor utiliza tecnología avanzada que no domina completamente'],
+   a:1, exp:'Familiaridad = relación demasiado cercana o prolongada con el cliente que compromete la objetividad.'},
+
+  {q:'¿Cuál de las siguientes es una SALVAGUARDA del entorno profesional según el IESBA?',
+   opts:['Ignorar las quejas de los clientes descontentos','Requerir revisión independiente por un segundo socio calificado','Reducir los honorarios para evitar conflictos','Delegar el encargo a un asistente sin experiencia'],
+   a:1, exp:'Una salvaguarda del entorno es la revisión independiente por un segundo socio, que elimina el sesgo potencial.'},
+
+  {q:'El principio de COMPETENCIA Y DILIGENCIA del IESBA exige al CP:',
+   opts:['Ser experto en todas las ramas del derecho y la contabilidad','Mantener conocimiento y habilidad profesional actualizados, y actuar con cuidado en servicios prestados','Completar al menos 100 horas de capacitación cada año','Obtener un doctorado antes de ejercer la auditoría'],
+   a:1, exp:'Competencia y diligencia = conocimiento actualizado y cuidado profesional en todo servicio prestado al cliente.'},
+
+  // ─── TEMA 5 — Casos y Teorías Éticas ──────────────
+  {q:'El caso ENRON (2001) involucró principalmente:',
+   opts:['Robo directo de efectivo de cuentas bancarias','Evasión fiscal masiva no reportada a las autoridades','Ocultamiento de deudas en entidades SPE e ingresos inflados artificialmente','Falsificación de firmas en contratos de auditoría'],
+   a:2, exp:'Enron ocultó deudas en entidades SPE e infló ingresos artificialmente para aparentar solidez financiera.'},
+
+  {q:'¿Cuál fue la falla ética central de Arthur Andersen en el caso Enron?',
+   opts:['No tenía suficientes auditores para el trabajo','Cobró honorarios excesivos por la auditoría','Destruyó documentos y comprometió su independencia (Enron era el 27% de sus ingresos)','No conocía las normas de auditoría internacionales'],
+   a:2, exp:'Andersen destruyó documentos y perdió su independencia al depender económicamente de Enron para el 27% de ingresos.'},
+
+  {q:'¿Qué ley surgió como consecuencia directa del caso Enron?',
+   opts:['La Ley Dodd-Frank de regulación financiera','La Ley de Transparencia Corporativa Internacional','La Ley Sarbanes-Oxley de reforma contable y protección de inversores','La Ley de Competencia Profesional Contable'],
+   a:2, exp:'El caso Enron condujo a la creación de la Ley Sarbanes-Oxley y a la desaparición de Arthur Andersen.'},
+
+  {q:'El caso WORLDCOM (2002) consistió en:',
+   opts:['Creación de empresas fantasma en paraísos fiscales','Falsificación de firmas de auditores externos en reportes','$3,800 millones de fraude al capitalizar gastos operativos ordinarios como activos fijos','Robo sistemático de fondos de pensiones de empleados'],
+   a:2, exp:'WorldCom capitalizó $3,800 millones en gastos operativos ordinarios como activos fijos para inflar utilidades.'},
+
+  {q:'La lección principal del caso WorldCom fue la urgencia de:',
+   opts:['Contratar auditores externos más grandes y costosos','Una auditoría interna fuerte, independiente y blindada contra presiones de la alta dirección','Implementar más tecnología en los sistemas contables','Reducir el número de niveles jerárquicos en las empresas'],
+   a:1, exp:'WorldCom demostró que sin auditoría interna robusta e independiente, la presión directiva puede ocultar fraudes masivos.'},
+
+  {q:'La ética DEONTOLÓGICA de Kant aplicada al caso del auditor con sesgo propio dice:',
+   opts:['El deber de objetividad es absoluto; si hay sesgo, debe apartarse sin excepción','Puede quedarse si su sesgo es mínimo y es el más capacitado','Debe consultar a sus colegas antes de decidir retirarse','Depende de las consecuencias para el cliente en cada caso particular'],
+   a:0, exp:'Kant: el deber moral es absoluto. Si hay sesgo, el profesional DEBE apartarse. La norma no admite excepciones.'},
+
+  {q:'El IMPERATIVO CATEGÓRICO de Kant en la práctica contable significa:',
+   opts:['Maximizar el beneficio del cliente en todas las situaciones posibles','Obedecer siempre las instrucciones del cliente sin cuestionar','Actuar solo según una máxima que puedas universalizar para todos los contadores','Reportar fraudes solo cuando existe un mandato legal expreso'],
+   a:2, exp:'Actúa solo según una máxima que puedas querer convertir en ley universal para todos los profesionales.'},
+
+  {q:'Según la ética CONSECUENCIALISTA, ¿cuándo sería válido revelar información confidencial?',
+   opts:['Nunca, la confidencialidad es un deber absoluto sin excepciones','Solo cuando el cliente da permiso expreso por escrito','Cuando el daño prevenido con la revelación supera claramente el costo de romper la confidencialidad','Solo en casos de homicidio comprobado judicialmente'],
+   a:2, exp:'Para el utilitarismo, si el daño prevenido supera el costo de revelación, el mayor bien colectivo justifica actuar.'},
+
+  {q:'La ética de las VIRTUDES (Aristóteles) establece que el contador virtuoso:',
+   opts:['Aplica las normas estrictamente sin considerar el contexto','Calcula siempre las consecuencias antes de actuar éticamente','Actúa con integridad porque es parte de su carácter, no por miedo a sanciones','Obedece solo las normas que considera justas personalmente'],
+   a:2, exp:'El contador virtuoso actúa bien porque la integridad es parte de su carácter, no por miedo a sanciones externas.'},
+
+  {q:'La "Eudaimonía" aristotélica aplicada al CP significa:',
+   opts:['Acumular la mayor cantidad de clientes posibles','Maximizar los honorarios a lo largo de la carrera','La felicidad plena y realización lograda ejerciendo la profesión con virtud genuina','Ser reconocido públicamente como el mejor contador del país'],
+   a:2, exp:'Eudaimonía = felicidad plena lograda mediante el ejercicio continuo de la virtud; el fin último del ser humano.'},
+
+  {q:'Ante el dilema de confidencialidad vs daño a terceros, la respuesta virtuosa aristotélica es:',
+   opts:['Revelar toda la información inmediatamente para prevenir el daño','Guardar la confidencialidad de forma absoluta sin importar las consecuencias','Escalar el caso por los canales del código; la prudencia busca el bien sin traicionar','Consultarlo con el cliente antes de tomar cualquier decisión'],
+   a:2, exp:'La prudencia (virtud aristotélica) distingue: escala por los canales del código; no actúes solo ni traiciones.'},
+
+  {q:'Las Salvaguardas disponibles para dilemas éticos incluyen como PRIMERA opción:',
+   opts:['Retirarse inmediatamente del encargo','Consulta colegiada con un colega de confianza con mayor experiencia','Acudir directamente a los medios de comunicación','Presentar una queja formal ante las autoridades fiscales'],
+   a:1, exp:'La Ruta Crítica comienza con consulta colegiada, luego asesoría legal, soporte institucional, escalamiento y por último el retiro.'},
+
+  {q:'¿Cuándo es el retiro del encargo la opción ética correcta?',
+   opts:['Cuando el cliente no paga a tiempo sus honorarios','Cuando hay desacuerdo en los valores de los activos','Cuando la amenaza ética no puede reducirse a un nivel aceptable con ninguna salvaguarda','Cuando el CP prefiere trabajar con otro tipo de clientes'],
+   a:2, exp:'El retiro del encargo es la última salvaguarda: solo cuando ninguna medida reduce la amenaza a nivel aceptable.'},
+
+  {q:'La frase final de la presentación "El profesional que mantiene su integridad..." continúa con:',
+   opts:['...siempre tendrá más clientes que sus competidores','...evita todas las auditorías y sanciones del gobierno','...no solo contribuye al bien común, protege su propia carrera','...garantiza el éxito financiero de su empresa'],
+   a:2, exp:'La frase completa: "El profesional que mantiene su integridad no solo contribuye al bien común, protege su propia carrera."'},
+
+  {q:'Según la CONCLUSIÓN de la presentación, ¿cuál es el papel de la ética en la contaduría?',
+   opts:['Es el pilar que sostiene la confianza de los mercados, los inversionistas y la sociedad entera','Es optativa pero recomendable para mejor imagen','Es útil principalmente para evitar multas y sanciones','Es relevante solo para contadores que trabajan en auditoría externa'],
+   a:0, exp:'La conclusión es clara: la ética no es opcional, es el pilar que sostiene la confianza de mercados, inversionistas y sociedad.'},
+
+  // ─── PREGUNTAS ADICIONALES ─────────────────────────
+  {q:'¿Cuál teoría ética sostiene que una acción es correcta si la máxima que la guía puede convertirse en ley universal?',
+   opts:['Consecuencialismo utilitarista','Ética de las virtudes de Aristóteles','Deontología kantiana','Relativismo moral contemporáneo'],
+   a:2, exp:'La deontología kantiana basa la moralidad en el deber; su herramienta central es el imperativo categórico.'},
+
+  {q:'El utilitarismo evalúa la corrección de una acción basándose en:',
+   opts:['Las intenciones del agente que actúa','El cumplimiento del deber sin importar consecuencias','Las consecuencias y el bienestar total producido','Las virtudes del carácter del profesional'],
+   a:2, exp:'El utilitarismo (consecuencialismo) juzga las acciones por sus resultados: la mayor felicidad para el mayor número.'},
+
+  {q:'¿Qué distingue a la PHRONESIS (prudencia) aristotélica en la práctica contable?',
+   opts:['La capacidad de memorizar todas las normas del IMCP','La sabiduría práctica para discernir la acción correcta según el contexto específico','El conocimiento teórico avanzado de la filosofía griega','La habilidad para negociar honorarios con los clientes'],
+   a:1, exp:'Phronesis = sabiduría práctica; la virtud de discernir qué es correcto en cada situación concreta y compleja.'},
+
+  {q:'El "triángulo del fraude" en auditoría identifica como elementos necesarios:',
+   opts:['Oportunidad, presión y racionalización','Corrupción, soborno y encubrimiento','Ignorancia, negligencia y dolo','Ingreso, gasto y patrimonio'],
+   a:0, exp:'El triángulo del fraude (Cressey): oportunidad para cometerlo, presión o incentivo, y racionalización moral.'},
+
+  {q:'¿Cuál de las siguientes situaciones representa un CONFLICTO DE INTERÉS para un CP?',
+   opts:['Auditar a dos empresas competidoras de distintos sectores','Tener acciones de la empresa que está auditando actualmente','Cobrar honorarios por hora en vez de por proyecto','Trabajar en dos encargos de auditoría al mismo tiempo'],
+   a:1, exp:'Tener acciones de la empresa auditada crea interés económico directo, comprometiendo la objetividad del CP.'},
+
+  {q:'La INDEPENDENCIA MENTAL del auditor significa:',
+   opts:['No conocer personalmente a los directivos del cliente','Mantener una actitud imparcial sin que relaciones o intereses influyan en el juicio profesional','Cambiar de cliente cada dos años para evitar la familiaridad','No tener opiniones propias sobre los estados financieros'],
+   a:1, exp:'Independencia mental = actitud imparcial interna; el juicio no debe estar influenciado por ningún interés externo.'},
+
+  {q:'¿Qué organismo en México equivale al regulador local del IESBA para contadores?',
+   opts:['La Secretaría de Hacienda y Crédito Público','El Banco de México','El IMCP (Instituto Mexicano de Contadores Públicos)','La Comisión Nacional Bancaria y de Valores'],
+   a:2, exp:'El IMCP adapta y aplica en México los estándares internacionales de ética emitidos por el IESBA/IFAC.'},
+
+  {q:'¿Qué implica la obligación de EDUCACIÓN PROFESIONAL CONTINUA (EPC) para el CP?',
+   opts:['Obtener un posgrado antes de los 40 años','Actualizar permanentemente el conocimiento técnico para mantener la competencia profesional','Leer al menos 5 libros de contabilidad por año','Asistir a conferencias del IMCP una vez al mes'],
+   a:1, exp:'La EPC garantiza que el CP mantenga su competencia actualizada ante cambios normativos, tecnológicos y regulatorios.'},
+
+  {q:'En la RUTA CRÍTICA ante un dilema ético, ¿cuál es el ÚLTIMO recurso antes de retirarse?',
+   opts:['Consulta colegiada con un colega de confianza','Asesoría legal sobre las obligaciones del CP','Escalamiento a la máxima autoridad competente de la entidad o al regulador','Notificación directa a los medios de comunicación'],
+   a:2, exp:'La ruta es: consulta colegiada → asesoría legal → soporte institucional → escalamiento → retiro como último recurso.'},
+
+  {q:'¿Qué es el "escepticismo profesional" en auditoría?',
+   opts:['Desconfiar de todos los clientes sin excepción','Actitud de cuestionamiento crítico y alerta ante condiciones que indiquen posible error o fraude','Negarse a firmar dictámenes en empresas grandes','Rechazar toda evidencia que no sea documental'],
+   a:1, exp:'Escepticismo profesional = actitud de alerta y cuestionamiento crítico ante evidencia que pueda indicar error o fraude.'},
+
+  {q:'La RESPONSABILIDAD ANTE TERCEROS del CP significa que sus dictámenes pueden ser usados por:',
+   opts:['Solo el cliente que lo contrató y pagó','Solo el consejo de administración interno','Inversionistas, bancos, reguladores y público en general que toman decisiones con base en ellos','Solo las autoridades fiscales del país'],
+   a:2, exp:'Los dictámenes del CP tienen efectos públicos; son utilizados por inversionistas, bancos, reguladores y la sociedad.'},
+
+  {q:'El concepto de "MATERIALIDAD" en auditoría tiene una dimensión ética porque:',
+   opts:['Determina cuánto cobrar por el trabajo de auditoría','Establece qué errores son relevantes y pueden afectar las decisiones de los usuarios de la información','Permite al auditor omitir revisiones en áreas poco importantes','Define el número mínimo de muestras que debe revisar el auditor'],
+   a:1, exp:'Materialidad = umbral de relevancia; su aplicación ética implica proteger a los usuarios de información que distorsione sus decisiones.'},
+
+  {q:'¿Cuál de las siguientes prácticas viola el principio de INTEGRIDAD del CP?',
+   opts:['Comunicar al cliente una opinión desfavorable que afecta sus intereses','Renunciar a un encargo por conflicto de interés identificado','Emitir un dictamen favorable a cambio de recibir comisiones adicionales no reveladas','Actualizar constantemente el conocimiento técnico propio'],
+   a:2, exp:'Aceptar comisiones ocultas a cambio de un dictamen favorable es una violación directa y grave a la integridad.'},
+
+  {q:'La INDEPENDENCIA EN APARIENCIA del auditor es importante porque:',
+   opts:['Protege al auditor de demandas legales futuras','Genera la confianza pública de que la auditoría es objetiva, más allá de la realidad interna del auditor','Permite al auditor cobrar honorarios más altos al mercado','Facilita la relación comercial con los directivos del cliente'],
+   a:1, exp:'La independencia en apariencia refuerza la confianza pública en la objetividad de la auditoría, complementando la independencia mental.'},
+
+  {q:'Según el IMCP, ¿cuántas partes estructura el Código de Ética Profesional vigente 2024/2025?',
+   opts:['3 partes','4 partes','5 partes','6 partes'],
+   a:3, exp:'El IMCP 2024/2025 está estructurado en 6 partes, incluyendo modificaciones sobre tecnología e independencia.'},
+
+  {q:'Un CP que acepta un encargo para el que no tiene la competencia técnica necesaria viola principalmente:',
+   opts:['El principio de objetividad','El principio de comportamiento profesional','El principio de competencia y diligencia','El principio de confidencialidad'],
+   a:2, exp:'Aceptar encargos sin la competencia técnica requerida viola directamente el principio de competencia y diligencia del IESBA.'},
+
+  {q:'¿Cuál de los siguientes representa un ejemplo de amenaza de AUTO-REVISIÓN?',
+   opts:['El auditor depende de un cliente para el 40% de sus ingresos','El CP audita estados financieros que él mismo preparó el año anterior','El director presiona al auditor para aprobar una partida dudosa','El auditor tiene una relación de amistad con el CFO de la empresa'],
+   a:1, exp:'Auto-revisión = revisar trabajo propio; auditar estados financieros que el mismo CP preparó previamente.'},
+
+  {q:'¿Por qué los escándalos contables como Enron o WorldCom afectan a toda la profesión?',
+   opts:['Porque reducen los honorarios de todos los contadores del mercado','Porque erosionan la confianza pública en la información financiera y en los auditores en general','Porque generan más trabajo y honorarios para los auditores restantes','Porque obligan al gobierno a contratar más contadores fiscales'],
+   a:1, exp:'Los escándalos destruyen la confianza del público en los estados financieros y en la integridad de toda la profesión contable.'},
+];
+
+// ══ STATE ══
+let playerName='',pos=0,correctCount=0,wrongCount=0,startTime=0;
+let diceBlocked=false,usedQs=[],currentQ=null;
+let audioCtx=null,musicOn=false,musicNodes=[];
+
+// ══ SCREENS ══
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+// ══ REGISTER ══
+function register(){
+  const n=document.getElementById('name-inp').value.trim();
+  if(!n){document.getElementById('name-inp').focus();return;}
+  playerName=n;
+  document.getElementById('wait-badge').textContent=n;
+  show('wait-screen');
+}
+document.getElementById('name-inp').addEventListener('keydown',e=>{if(e.key==='Enter')register();});
+
+// ══ PASSWORD ══
+function checkPw(){
+  const v=document.getElementById('pw-inp').value;
+  if(v===SECRET_PW){startGame();}
+  else{document.getElementById('pw-err').textContent='Contraseña incorrecta';setTimeout(()=>document.getElementById('pw-err').textContent='',2500);}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('wait-screen').classList.contains('active'))checkPw();});
+
+// ══ MUSIC ══════════════════════════════════════════
+function initAudio(){
+  if(audioCtx) return;
+  audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  playBGM();
+}
+
+function playBGM(){
+  if(!audioCtx||!musicOn) return;
+  stopBGM();
+  const master=audioCtx.createGain();
+  master.gain.value=0.07;
+  master.connect(audioCtx.destination);
+  musicNodes=[master];
+
+  // Bass drone — deeper
+  const bass=audioCtx.createOscillator();
+  const bassGain=audioCtx.createGain();
+  bass.type='sine'; bass.frequency.value=48;
+  bassGain.gain.value=0.5;
+  bass.connect(bassGain); bassGain.connect(master);
+  bass.start(); musicNodes.push(bass,bassGain);
+
+  // Second bass harmony
+  const bass2=audioCtx.createOscillator();
+  const bassGain2=audioCtx.createGain();
+  bass2.type='sine'; bass2.frequency.value=72;
+  bassGain2.gain.value=0.25;
+  bass2.connect(bassGain2); bassGain2.connect(master);
+  bass2.start(); musicNodes.push(bass2,bassGain2);
+
+  // Main melody — pentatonic loop with richer pattern
+  const melodyNotes=[262,294,330,392,440,392,349,330,294,262,247,262,294,330,392,440,494,440,392,330];
+  const noteDur=0.38;
+  let t=audioCtx.currentTime;
+  function scheduleLoop(){
+    melodyNotes.forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      osc.type='triangle'; osc.frequency.value=freq;
+      g.gain.setValueAtTime(0,t+i*noteDur);
+      g.gain.linearRampToValueAtTime(0.55,t+i*noteDur+0.04);
+      g.gain.linearRampToValueAtTime(0,t+i*noteDur+noteDur*0.85);
+      osc.connect(g); g.connect(master);
+      osc.start(t+i*noteDur); osc.stop(t+i*noteDur+noteDur);
+    });
+    t+=melodyNotes.length*noteDur;
+    if(musicOn) setTimeout(scheduleLoop,(melodyNotes.length*noteDur-0.5)*1000);
+  }
+  scheduleLoop();
+
+  // Counter-melody at half speed
+  const counterNotes=[196,220,247,220,196,175,196,220];
+  const cDur=0.76;
+  let ct=audioCtx.currentTime+0.19;
+  function scheduleCounter(){
+    counterNotes.forEach((freq,i)=>{
+      const osc=audioCtx.createOscillator();
+      const g=audioCtx.createGain();
+      osc.type='sine'; osc.frequency.value=freq;
+      g.gain.setValueAtTime(0,ct+i*cDur);
+      g.gain.linearRampToValueAtTime(0.3,ct+i*cDur+0.06);
+      g.gain.linearRampToValueAtTime(0,ct+i*cDur+cDur*0.9);
+      osc.connect(g); g.connect(master);
+      osc.start(ct+i*cDur); osc.stop(ct+i*cDur+cDur);
+    });
+    ct+=counterNotes.length*cDur;
+    if(musicOn) setTimeout(scheduleCounter,(counterNotes.length*cDur-0.5)*1000);
+  }
+  scheduleCounter();
+
+  // Hi-hat rhythm with slight swing
+  let hihatCount=0;
+  function hihat(){
+    if(!musicOn) return;
+    const buf=audioCtx.createBuffer(1,audioCtx.sampleRate*0.04,audioCtx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    const src=audioCtx.createBufferSource();
+    src.buffer=buf;
+    const hg=audioCtx.createGain();
+    hg.gain.value=(hihatCount%2===0)?0.28:0.18;
+    src.connect(hg); hg.connect(master); src.start();
+    hihatCount++;
+    if(musicOn) setTimeout(hihat,(hihatCount%2===0)?480:270);
+  }
+  setTimeout(hihat,300);
+
+  // Soft chord pads
+  const chords=[[262,330,392],[294,370,440],[247,311,370],[262,330,392]];
+  let padT=audioCtx.currentTime;
+  function schedulePads(){
+    chords.forEach((chord,ci)=>{
+      chord.forEach(freq=>{
+        const osc=audioCtx.createOscillator();
+        const g=audioCtx.createGain();
+        osc.type='sine'; osc.frequency.value=freq;
+        const dur=1.4;
+        g.gain.setValueAtTime(0,padT+ci*dur);
+        g.gain.linearRampToValueAtTime(0.12,padT+ci*dur+0.3);
+        g.gain.linearRampToValueAtTime(0,padT+ci*dur+dur);
+        osc.connect(g); g.connect(master);
+        osc.start(padT+ci*dur); osc.stop(padT+ci*dur+dur);
+      });
+    });
+    padT+=chords.length*1.4;
+    if(musicOn) setTimeout(schedulePads,(chords.length*1.4-0.5)*1000);
+  }
+  schedulePads();
+}
+
+function stopBGM(){
+  musicNodes.forEach(n=>{try{n.disconnect();if(n.stop)n.stop();}catch(e){}});
+  musicNodes=[];
+}
+
+function toggleMusic(){
+  if(!audioCtx) initAudio();
+  musicOn=!musicOn;
+  document.getElementById('music-btn').textContent=musicOn?'🔊 Música':'🔇 Música';
+  if(musicOn) playBGM(); else stopBGM();
+}
+
+// ══ BOARD ══════════════════════════════════════════
+function buildBoard(){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  const COLS=10,ROWS=15; // 150 cells
+  const order=[];
+  for(let row=0;row<ROWS;row++){
+    const nums=[];
+    const base=(ROWS-1-row)*COLS;
+    for(let col=0;col<COLS;col++) nums.push(base+col+1);
+    if(row%2===1) nums.reverse();
+    order.push(...nums);
+  }
+  order.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='cell';
+    div.id=`cell-${n}`;
+    const numEl=document.createElement('div');
+    numEl.className='cell-num';
+    numEl.textContent=n===150?'🏁':n;
+    div.appendChild(numEl);
+    if(n===150) div.classList.add('finish');
+    else if(SPECIAL.has(n)) div.classList.add('special');
+    board.appendChild(div);
+  });
+}
+
+function renderPawn(){
+  document.querySelectorAll('.pawn').forEach(p=>p.remove());
+  if(pos===0){document.getElementById('top-pos').textContent=`Inicio → Casilla 0 / 150`;return;}
+  const cell=document.getElementById(`cell-${pos}`);
+  if(!cell) return;
+  const pawn=document.createElement('div');
+  pawn.className='pawn'; pawn.textContent='🧑‍💼';
+  cell.appendChild(pawn);
+  cell.scrollIntoView({block:'nearest',behavior:'smooth'});
+  document.getElementById('top-pos').textContent=`Casilla ${pos} / 150`;
+}
+
+// ══ DICE ══════════════════════════════════════════
+const DICE_EMOJI=['⚀','⚁','⚂','⚃','⚄','⚅'];
+function rollDice(){
+  if(diceBlocked) return;
+  diceBlocked=true;
+  if(!audioCtx&&musicOn) initAudio();
+  const dEl=document.getElementById('dice');
+  dEl.classList.add('rolling');
+  document.getElementById('dice-result').textContent='';
+  if(audioCtx){
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=300; o.type='square';
+    g.gain.setValueAtTime(0.15,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.2);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.2);
+  }
+  let count=0;
+  const iv=setInterval(()=>{
+    dEl.textContent=DICE_EMOJI[Math.floor(Math.random()*6)];
+    count++;
+    if(count>=12){
+      clearInterval(iv);
+      dEl.classList.remove('rolling');
+      const roll=Math.floor(Math.random()*6)+1;
+      dEl.textContent=DICE_EMOJI[roll-1];
+      document.getElementById('dice-result').textContent=`¡Sacaste ${roll}!`;
+      setTimeout(()=>movePlayer(roll),400);
+    }
+  },55);
+}
+
+function movePlayer(steps){
+  let newPos=Math.min(pos+steps,TOTAL);
+  pos=newPos;
+  renderPawn();
+  if(pos>=TOTAL){setTimeout(winGame,600);return;}
+  if(SPECIAL.has(pos)) setTimeout(()=>showQuestion(),500);
+  else diceBlocked=false;
+}
+
+// ══ QUESTIONS ══════════════════════════════════════
+function pickQ(){
+  if(usedQs.length>=QS.length) usedQs=[];
+  const avail=QS.map((_,i)=>i).filter(i=>!usedQs.includes(i));
+  const idx=avail[Math.floor(Math.random()*avail.length)];
+  usedQs.push(idx);
+  return QS[idx];
+}
+
+function showQuestion(){
+  currentQ=pickQ();
+  const L=['A','B','C','D'];
+  const optsH=currentQ.opts.map((o,i)=>`
+    <button class="opt" id="opt-${i}" onclick="answer(${i})">
+      <span class="opt-l">${L[i]}</span>${o}
+    </button>`).join('');
+  document.getElementById('q-card').innerHTML=`
+    <div class="q-tag">⚡ Casilla especial — ¡Responde!</div>
+    <div class="q-text">${currentQ.q}</div>
+    <div class="opts">${optsH}</div>
+    <div class="feedback" id="fb"></div>
+    <button class="cont-btn" id="cont-btn" onclick="closeQ()">Continuar →</button>
+  `;
+  document.getElementById('q-modal').classList.add('show');
+}
+
+function answer(chosen){
+  document.querySelectorAll('.opt').forEach(b=>b.classList.add('disabled'));
+  const fb=document.getElementById('fb');
+  const cont=document.getElementById('cont-btn');
+  const correct=currentQ.a;
+  if(chosen===correct){
+    document.getElementById(`opt-${chosen}`).classList.add('correct');
+    fb.className='feedback ok show';
+    fb.textContent=`✓ ${currentQ.exp} 🪜 ¡Subes ${CORRECT_BONUS} casillas extra!`;
+    correctCount++;
+    pos=Math.min(pos+CORRECT_BONUS,TOTAL);
+    playTone(600,0.15,'sine');
+  } else {
+    document.getElementById(`opt-${chosen}`).classList.add('wrong');
+    document.getElementById(`opt-${correct}`).classList.add('correct');
+    fb.className='feedback bad show';
+    fb.textContent=`✗ Incorrecto. Respuesta: "${currentQ.opts[correct]}". 🐍 Bajas ${WRONG_PENALTY} casillas.`;
+    wrongCount++;
+    pos=Math.max(pos-WRONG_PENALTY,0);
+    playTone(150,0.3,'sawtooth');
+  }
+  cont.classList.add('show');
+}
+
+function closeQ(){
+  document.getElementById('q-modal').classList.remove('show');
+  renderPawn();
+  if(pos>=TOTAL){setTimeout(winGame,400);return;}
+  diceBlocked=false;
+}
+
+function playTone(freq,dur,type){
+  if(!audioCtx) return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.frequency.value=freq; o.type=type;
+  g.gain.setValueAtTime(0.2,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+dur);
+}
+
+// ══ WIN ══════════════════════════════════════════
+function winGame(){
+  stopBGM(); musicOn=false;
+  document.getElementById('music-btn').textContent='🔇 Música';
+  const t=Math.round((Date.now()-startTime)/1000);
+  document.getElementById('win-name').textContent='👤 '+playerName;
+  document.getElementById('s-ok').textContent=correctCount;
+  document.getElementById('s-bad').textContent=wrongCount;
+  document.getElementById('s-time').textContent=t+'s';
+  show('win-screen');
+  if(audioCtx){
+    [523,659,784,1047].forEach((f,i)=>{
+      const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.frequency.value=f; o.type='triangle';
+      g.gain.setValueAtTime(0,audioCtx.currentTime+i*0.18);
+      g.gain.linearRampToValueAtTime(0.25,audioCtx.currentTime+i*0.18+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+i*0.18+0.4);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(audioCtx.currentTime+i*0.18);
+      o.stop(audioCtx.currentTime+i*0.18+0.4);
+    });
+  }
+  confetti();
+}
+
+function confetti(){
+  const cw=document.getElementById('cw'); cw.innerHTML='';
+  const colors=['#e8b84b','#c9922a','#4caf50','#e53935','#fff','#9c27b0','#2196f3'];
+  for(let i=0;i<80;i++){
+    const c=document.createElement('div'); c.className='cf';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.animationDuration=(1.4+Math.random()*2.2)+'s';
+    c.style.animationDelay=(Math.random()*1.8)+'s';
+    cw.appendChild(c);
+  }
+}
+
+// ══ START ══
+function startGame(){
+  pos=0; correctCount=0; wrongCount=0; usedQs=[]; diceBlocked=false;
+  startTime=Date.now();
+  document.getElementById('top-name').textContent=playerName;
+  buildBoard(); renderPawn();
+  show('game-screen');
+  musicOn=true;
+  document.getElementById('music-btn').textContent='🔊 Música';
+  initAudio();
+}
+
+function playAgain(){
+  stopBGM(); musicOn=false;
+  document.getElementById('name-inp').value='';
+  show('reg-screen');
+}
+</script>
+</body>
+</html>
